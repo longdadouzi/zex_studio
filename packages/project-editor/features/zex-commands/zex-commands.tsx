@@ -112,6 +112,63 @@ export function zexCommandChecksumLabel(checksum: string): string {
     return checksum;
 }
 
+/** 校验字节数：无校验为 0 */
+export function zexCommandChecksumSize(checksum: string): number {
+    switch (checksum) {
+        case "modbus_crc":
+            return 2;
+        case "crc32":
+            return 4;
+        case "sum":
+        case "xor":
+            return 1;
+    }
+    return 0;
+}
+
+/** 校验覆盖范围里帧头占多少 */
+export interface ZexChecksumCoverage {
+    /** 参与校验的起始偏移，相对帧的第一个字节 */
+    start: number;
+    /** 参与校验的长度；0 表示整帧 */
+    length: number;
+    /** 帧头字节数 */
+    headerBytes: number;
+    /** 帧头里参与校验的字节数 */
+    headerCovered: number;
+    /** 帧头整体参与校验 */
+    headerIn: boolean;
+    /** 帧头只参与了一部分 */
+    headerPartial: boolean;
+}
+
+/**
+ * 算校验覆盖范围
+ * 偏移从帧的第一个字节（帧头）算起，长度 0 表示整帧参与（校验字节本身除外）
+ */
+export function zexCommandChecksumCoverage(
+    headerBytes: number,
+    start: number,
+    length: number
+): ZexChecksumCoverage {
+    let covered: number;
+    if (length === 0) {
+        covered = headerBytes;
+    } else {
+        const lo = Math.max(0, Math.min(start, headerBytes));
+        const hi = Math.max(0, Math.min(start + length, headerBytes));
+        covered = Math.max(0, hi - lo);
+    }
+    return {
+        start,
+        length,
+        headerBytes,
+        headerCovered: covered,
+        headerIn: headerBytes > 0 && covered >= headerBytes,
+        headerPartial: covered > 0 && covered < headerBytes
+    };
+}
+
 /** 控件候选：指令是工程级的，控件跨页列出；打包时按组件所在页解析成页内号 */
 export function getZexProjectWidgetNames(object: IEezObject): EnumItem[] {
     let project: any;

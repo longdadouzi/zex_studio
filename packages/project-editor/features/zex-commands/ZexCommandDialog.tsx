@@ -25,7 +25,9 @@ import {
     ZexCommandField,
     getZexGlobalVariableNames,
     getZexProjectWidgetNames,
+    zexCommandChecksumCoverage,
     zexCommandChecksumLabel,
+    zexCommandChecksumSize,
     zexCommandDirectionLabel,
     zexCommandFieldSourceLabel,
     zexNormalizeDirection,
@@ -398,6 +400,78 @@ const ZexCommandDialog = observer(
             return _("zex.command.frameHeader.ok", "帧头字节：") + bytes.join(" ");
         };
 
+        /** 帧头字节数；帧头还没填好时按 0 算 */
+        frameHeaderBytes = () => {
+            const result = this.frameHeaderCheck();
+            return result.valid ? (result.bytes || []).length : 0;
+        };
+
+        /** 校验提示：参与校验的范围，以及帧头是否参与 */
+        checksumHint = () => {
+            if (this.checksum == "none") {
+                return _(
+                    "zex.command.checksum.off",
+                    "未启用校验，帧里没有校验字节。"
+                );
+            }
+
+            const headerBytes = this.frameHeaderBytes();
+            const cov = zexCommandChecksumCoverage(
+                headerBytes,
+                this.checksumStart,
+                this.checksumLen
+            );
+
+            const rangeText =
+                cov.length === 0
+                    ? _("zex.command.checksum.rangeAll", "整帧（去掉校验字节）")
+                    : _("zex.command.checksum.range", "第 {0} ~ {1} 字节")
+                          .replace("{0}", String(cov.start))
+                          .replace("{1}", String(cov.start + cov.length - 1));
+
+            let headerText: string;
+            if (headerBytes === 0) {
+                headerText = "";
+            } else if (cov.headerIn) {
+                headerText = _(
+                    "zex.command.checksum.headerIn",
+                    "帧头（{0} 字节）参与校验。"
+                ).replace("{0}", String(headerBytes));
+            } else if (cov.headerPartial) {
+                headerText = _(
+                    "zex.command.checksum.headerPartial",
+                    "帧头只有前 {0} 字节参与校验（半截，通常是填错了）。"
+                ).replace("{0}", String(cov.headerCovered));
+            } else {
+                headerText = _(
+                    "zex.command.checksum.headerOut",
+                    "帧头不参与校验。"
+                );
+            }
+
+            const sizeText = zexCommandChecksumSize(this.checksum);
+            const posText =
+                this.checksumPos < 0
+                    ? _("zex.command.checksum.posTail", "校验字节（{0} 字节）放在帧尾。").replace(
+                          "{0}",
+                          String(sizeText)
+                      )
+                    : _(
+                          "zex.command.checksum.posAt",
+                          "校验字节（{0} 字节）放在第 {1} 字节。"
+                      )
+                          .replace("{0}", String(sizeText))
+                          .replace("{1}", String(this.checksumPos));
+
+            return (
+                _("zex.command.checksum.current", "当前参与校验的范围：") +
+                rangeText +
+                "；" +
+                headerText +
+                posText
+            );
+        };
+
         render() {
             return (
                 <Dialog
@@ -496,8 +570,11 @@ const ZexCommandDialog = observer(
                         <div className="text-muted small">
                             {_(
                                 "zex.command.checksum.hint",
-                                "校验字节位置 -1 表示放在帧尾；参与校验的起始偏移与长度从帧头开始算，长度 0 表示整帧"
+                                "校验字节位置 -1 表示放在帧尾；参与校验的起始偏移与长度都从帧头的第一个字节开始算，长度 0 表示整帧（校验字节本身除外）"
                             )}
+                        </div>
+                        <div className="text-muted small">
+                            {this.checksumHint()}
                         </div>
                     </PropertyList>
 
