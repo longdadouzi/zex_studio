@@ -4,8 +4,6 @@ import { makeObservable } from "mobx";
 
 import { makeDerivedClassInfo } from "project-editor/core/object";
 
-import { ProjectType } from "project-editor/project/project";
-
 import { ZexV3Widget } from "./internal";
 import type { LVGLCode } from "project-editor/lvgl/to-lvgl-code";
 
@@ -13,8 +11,8 @@ import type { LVGLCode } from "project-editor/lvgl/to-lvgl-code";
 
 export class ZexV3CanvasWidget extends ZexV3Widget {
     static classInfo = makeDerivedClassInfo(ZexV3Widget.classInfo, {
-        enabledInComponentPalette: (projectType: ProjectType) =>
-            projectType === ProjectType.ZEX_V3,
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         componentPaletteGroupName: "!1Visualiser",
         componentPaletteLabel: _("lvgl.widget.canvas"),

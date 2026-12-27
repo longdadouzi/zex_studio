@@ -15,7 +15,7 @@ import {
     registerClass
 } from "project-editor/core/object";
 
-import { NamingConvention, ProjectType, findFont, findLvglStyle, getName } from "project-editor/project/project";
+import { NamingConvention, findFont, findLvglStyle, getName } from "project-editor/project/project";
 import { BUILT_IN_FONTS, text_font_property_info } from "project-editor/zex/style-catalog";
 
 import { specificGroup } from "project-editor/ui-components/PropertyGrid/groups";
@@ -439,9 +439,8 @@ export class ZexScaleWidget extends ZexWidget {
     labelsTextFont: string;
 
     static classInfo = makeDerivedClassInfo(ZexWidget.classInfo, {
-        enabledInComponentPalette: (projectType: ProjectType, projectStore) =>
-            projectType === ProjectType.ZEX &&
-            (!projectStore || projectStore.project.settings.general.lvglVersion.startsWith("9.")),
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         componentPaletteGroupName: "!1Visualiser",
         componentPaletteLabel: _("lvgl.widget.scale"),

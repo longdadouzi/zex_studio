@@ -4,27 +4,15 @@ import { makeObservable } from "mobx";
 
 import { makeDerivedClassInfo } from "project-editor/core/object";
 
-import { ProjectType } from "project-editor/project/project";
-
 import { ZexWidget } from "./internal";
-import type { ProjectStore } from "project-editor/store";
-import { zexTierOfProject } from "project-editor/zex/model-catalog";
 import type { ZexCode } from "project-editor/zex/to-lvgl-code";
 
 ////////////////////////////////////////////////////////////////////////////////
 
 export class ZexPanelWidget extends ZexWidget {
     static classInfo = makeDerivedClassInfo(ZexWidget.classInfo, {
-        enabledInComponentPalette: (
-            projectType: ProjectType,
-            projectStore?: ProjectStore
-        ) => {
-            if (projectType !== ProjectType.ZEX) {
-                return false;
-            }
-            // 超值型不提供这个控件；没绑型号的调试工程也按超值型算
-            return zexTierOfProject(projectStore) !== "value";
-        },
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         componentPaletteGroupName: "!1Basic",
         componentPaletteLabel: _("lvgl.widget.panel"),

@@ -11,8 +11,6 @@ import {
     PropertyType
 } from "project-editor/core/object";
 
-import { ProjectType } from "project-editor/project/project";
-
 import { ZexV3Widget } from "./internal";
 import { ProjectEditor } from "project-editor/project-editor-interface";
 import {
@@ -219,8 +217,8 @@ class ZexV3MatrixButton extends EezObject {
 
 export class ZexV3ButtonMatrixWidget extends ZexV3Widget {
     static classInfo = makeDerivedClassInfo(ZexV3Widget.classInfo, {
-        enabledInComponentPalette: (projectType: ProjectType) =>
-            projectType === ProjectType.ZEX_V3,
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         componentPaletteGroupName: "!1Basic",
         componentPaletteLabel: _("lvgl.widget.buttonmatrix"),

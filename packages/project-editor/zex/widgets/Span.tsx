@@ -14,9 +14,7 @@ import {
     registerClass
 } from "project-editor/core/object";
 
-import { findFont, ProjectType } from "project-editor/project/project";
-import type { ProjectStore } from "project-editor/store";
-import { zexTierOfProject } from "project-editor/zex/model-catalog";
+import { findFont } from "project-editor/project/project";
 
 import { specificGroup } from "project-editor/ui-components/PropertyGrid/groups";
 
@@ -405,16 +403,8 @@ export class ZexSpanWidget extends ZexWidget {
     spans: ZexSpan[];
 
     static classInfo = makeDerivedClassInfo(ZexWidget.classInfo, {
-        enabledInComponentPalette: (
-            projectType: ProjectType,
-            projectStore?: ProjectStore
-        ) => {
-            if (projectType !== ProjectType.ZEX) {
-                return false;
-            }
-            // 超值型不提供这个控件；没绑型号的调试工程也按超值型算
-            return zexTierOfProject(projectStore) !== "value";
-        },
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         label: (widget: ZexSpanWidget) => _("lvgl.widget.spangroup"),
         componentPaletteLabel: _("lvgl.widget.spangroup"),

@@ -4,8 +4,6 @@ import { makeObservable } from "mobx";
 
 import { makeDerivedClassInfo } from "project-editor/core/object";
 
-import { ProjectType } from "project-editor/project/project";
-
 import { ZexWidget } from "./internal";
 import type { ZexCode } from "project-editor/zex/to-lvgl-code";
 
@@ -13,10 +11,8 @@ import type { ZexCode } from "project-editor/zex/to-lvgl-code";
 
 export class ZexLottieWidget extends ZexWidget {
     static classInfo = makeDerivedClassInfo(ZexWidget.classInfo, {
-        enabledInComponentPalette: (projectType: ProjectType, projectStore) =>
-            projectType === ProjectType.ZEX &&
-            (!projectStore ||
-                projectStore.project.settings.general.lvglVersion.startsWith("9.")),
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         componentPaletteGroupName: "!1Visualiser",
         componentPaletteLabel: _("lvgl.widget.lottie"),

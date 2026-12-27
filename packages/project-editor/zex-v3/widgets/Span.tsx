@@ -14,7 +14,7 @@ import {
     registerClass
 } from "project-editor/core/object";
 
-import { findFont, ProjectType } from "project-editor/project/project";
+import { findFont } from "project-editor/project/project";
 
 import { specificGroup } from "project-editor/ui-components/PropertyGrid/groups";
 
@@ -403,8 +403,8 @@ export class ZexV3SpanWidget extends ZexV3Widget {
     spans: ZexV3Span[];
 
     static classInfo = makeDerivedClassInfo(ZexV3Widget.classInfo, {
-        enabledInComponentPalette: (projectType: ProjectType) =>
-            projectType === ProjectType.ZEX_V3,
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         label: (widget: ZexV3SpanWidget) => _("lvgl.widget.spangroup"),
         componentPaletteLabel: _("lvgl.widget.spangroup"),

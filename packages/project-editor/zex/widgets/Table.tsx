@@ -4,8 +4,6 @@ import { makeObservable } from "mobx";
 
 import { makeDerivedClassInfo } from "project-editor/core/object";
 
-import { ProjectType } from "project-editor/project/project";
-
 import { ZexWidget } from "./internal";
 import type { ZexCode } from "project-editor/zex/to-lvgl-code";
 
@@ -13,8 +11,8 @@ import type { ZexCode } from "project-editor/zex/to-lvgl-code";
 
 export class ZexTableWidget extends ZexWidget {
     static classInfo = makeDerivedClassInfo(ZexWidget.classInfo, {
-        enabledInComponentPalette: (projectType: ProjectType) =>
-            projectType === ProjectType.ZEX,
+        // 打包端不支持这个控件，不进面板
+        enabledInComponentPalette: () => false,
 
         componentPaletteGroupName: "!1Basic",
         componentPaletteLabel: _("lvgl.widget.table"),
