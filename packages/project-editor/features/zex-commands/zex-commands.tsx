@@ -227,6 +227,8 @@ export const ZEX_BUILTIN_COMMANDS: ZexBuiltinCommand[] = [
     { code: 0x84, name: "EVT_KEY", direction: "input" },
     { code: 0x85, name: "EVT_USER_DATA", direction: "output" },
     { code: 0x86, name: "EVT_ENCODER", direction: "output" },
+    { code: 0x87, name: "SIM_TOUCH", direction: "input" },
+    { code: 0x88, name: "SIM_KEY", direction: "input" },
 
     { code: 0x90, name: "ECHO", direction: "input" },
     { code: 0x91, name: "DUMP_PAGE", direction: "input" },

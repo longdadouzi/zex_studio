@@ -232,6 +232,13 @@ const HIDDEN_BASIC_WIDGETS = new Set([
     "ZexV3TableWidget"
 ]);
 
+// zEX 工程里没有对应设备端实现的动作组件，不进面板。
+const HIDDEN_ZEX_ACTION_COMPONENTS = new Set([
+    "EndActionComponent",
+    "AnimateActionComponent",
+    "SCPIActionComponent"
+]);
+
 export function getGroups(
     allComponentClasses: IObjectClassInfo[],
     projectStore: ProjectStore | undefined,
@@ -285,6 +292,14 @@ export function getGroups(
         if (
             groupName === "!1Basic" &&
             HIDDEN_BASIC_WIDGETS.has(componentClass.name)
+        ) {
+            return;
+        }
+
+        if (
+            projectStore &&
+            isZexFamily(projectStore.project.settings.general.projectType) &&
+            HIDDEN_ZEX_ACTION_COMPONENTS.has(componentClass.name)
         ) {
             return;
         }
