@@ -4,7 +4,7 @@ import { observable, makeObservable } from "mobx";
 
 import { PropertyType, makeDerivedClassInfo } from "project-editor/core/object";
 
-import { Project } from "project-editor/project/project";
+import { Project, ProjectType } from "project-editor/project/project";
 
 import { specificGroup } from "project-editor/ui-components/PropertyGrid/groups";
 
@@ -28,8 +28,8 @@ export class ZexV3TextareaWidget extends ZexV3Widget {
     maxTextLength: number;
 
     static classInfo = makeDerivedClassInfo(ZexV3Widget.classInfo, {
-        // 打包端不支持这个控件，不进面板
-        enabledInComponentPalette: () => false,
+        enabledInComponentPalette: (projectType: ProjectType) =>
+            projectType === ProjectType.ZEX_V3,
 
         componentPaletteGroupName: "!1Basic",
         componentPaletteLabel: _("lvgl.widget.textarea"),
