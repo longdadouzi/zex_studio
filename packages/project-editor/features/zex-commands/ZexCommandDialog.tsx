@@ -17,19 +17,19 @@ import { ProjectContext } from "project-editor/project/context";
 import { _ } from "eez-studio-shared/i18n";
 
 import {
-    ZEX_COMMAND_CODE_MAX,
+    ZEX_COMMAND_CHECKSUMS,
     ZEX_COMMAND_DIRECTIONS,
     ZEX_COMMAND_FIELD_SOURCES,
     ZEX_COMMAND_FIELD_TYPES,
-    ZEX_COMMAND_PRIVATE_CODE_MAX,
-    ZEX_COMMAND_PRIVATE_CODE_MIN,
     ZexCommand,
     ZexCommandField,
     getZexGlobalVariableNames,
     getZexProjectWidgetNames,
-    zexBuiltinCommandByCode,
+    zexCommandChecksumLabel,
     zexCommandDirectionLabel,
-    zexCommandFieldSourceLabel
+    zexCommandFieldSourceLabel,
+    zexNormalizeDirection,
+    zexValidateFrameHeader
 } from "./zex-commands";
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -42,8 +42,6 @@ interface FieldDraft {
     value: string;
     variable: string;
     widget: string;
-    /** 一个数据段可以绑多个控件 */
-    widgets: string[];
     /** 编辑已有指令时对应的工程字段；新建的字段没有 */
     object?: ZexCommandField;
 }
@@ -56,8 +54,7 @@ function fieldValues(draft: FieldDraft) {
         source: draft.source,
         value: draft.value,
         variable: draft.variable,
-        widget: draft.widgets[0] || "",
-        widgets: draft.widgets
+        widget: draft.widget
     };
 }
 
@@ -73,9 +70,13 @@ const ZexCommandDialog = observer(
         declare context: React.ContextType<typeof ProjectContext>;
 
         name: string = "";
-        code: number = 0;
+        frameHeader: string = "";
         direction: string = "output";
         description: string = "";
+        checksum: string = "none";
+        checksumPos: number = -1;
+        checksumStart: number = 0;
+        checksumLen: number = 0;
         fields: FieldDraft[] = [];
 
         constructor(props: {
@@ -88,9 +89,13 @@ const ZexCommandDialog = observer(
             const command = props.command;
             if (command) {
                 this.name = command.name || "";
-                this.code = command.code ?? 0;
+                this.frameHeader = command.frameHeader || "";
                 this.direction = command.direction || "output";
                 this.description = command.description || "";
+                this.checksum = command.checksum || "none";
+                this.checksumPos = command.checksumPos ?? -1;
+                this.checksumStart = command.checksumStart ?? 0;
+                this.checksumLen = command.checksumLen ?? 0;
                 this.fields = command.fields.map(field => ({
                     name: field.name || "",
                     type: field.type || "u8",
@@ -99,21 +104,19 @@ const ZexCommandDialog = observer(
                     value: field.value || "",
                     variable: field.variable || "",
                     widget: field.widget || "",
-                    widgets:
-                        field.widgets && field.widgets.length > 0
-                            ? [...field.widgets]
-                            : field.widget
-                              ? [field.widget]
-                              : [],
                     object: field
                 }));
             }
 
             makeObservable(this, {
                 name: observable,
-                code: observable,
+                frameHeader: observable,
                 direction: observable,
                 description: observable,
+                checksum: observable,
+                checksumPos: observable,
+                checksumStart: observable,
+                checksumLen: observable,
                 fields: observable
             });
         }
@@ -126,8 +129,7 @@ const ZexCommandDialog = observer(
                 source: "const",
                 value: "",
                 variable: "",
-                widget: "",
-                widgets: []
+                widget: ""
             });
         });
 
@@ -139,22 +141,24 @@ const ZexCommandDialog = observer(
             this.fields[index] = { ...this.fields[index], ...patch };
         });
 
+        /** 帧头合法性：同方向内不能撞号 */
+        frameHeaderCheck = () => {
+            const commands: ZexCommand[] =
+                (this.context.project as any)?.zexCommands?.commands || [];
+            return zexValidateFrameHeader(
+                this.frameHeader,
+                this.direction,
+                commands,
+                this.props.command
+            );
+        };
+
         okEnabled = () => {
             if (!this.name.trim()) {
                 return false;
             }
 
-            if (
-                this.code == undefined ||
-                isNaN(this.code) ||
-                this.code < 0 ||
-                this.code > ZEX_COMMAND_CODE_MAX
-            ) {
-                return false;
-            }
-
-            /* 命令字占内置指令的号：屏会把它当内置指令处理 */
-            if (zexBuiltinCommandByCode(this.code)) {
+            if (!this.frameHeaderCheck().valid) {
                 return false;
             }
 
@@ -165,7 +169,14 @@ const ZexCommandDialog = observer(
                 if (field.source == "variable" && !field.variable) {
                     return false;
                 }
-                if (field.source == "widget" && field.widgets.length === 0) {
+                if (field.source == "widget" && !field.widget) {
+                    return false;
+                }
+                // 输入方向不能有变长字段
+                if (
+                    zexNormalizeDirection(this.direction) == "input" &&
+                    field.type == "text"
+                ) {
                     return false;
                 }
             }
@@ -187,9 +198,13 @@ const ZexCommandDialog = observer(
                         projectStore,
                         {
                             name: this.name.trim(),
-                            code: this.code,
+                            frameHeader: this.frameHeader.trim().toUpperCase(),
                             direction: this.direction,
                             description: this.description,
+                            checksum: this.checksum,
+                            checksumPos: this.checksumPos,
+                            checksumStart: this.checksumStart,
+                            checksumLen: this.checksumLen,
                             fields: this.fields.map(fieldValues) as any
                         },
                         ZexCommand
@@ -200,9 +215,13 @@ const ZexCommandDialog = observer(
 
             projectStore.updateObject(command, {
                 name: this.name.trim(),
-                code: this.code,
+                frameHeader: this.frameHeader.trim().toUpperCase(),
                 direction: this.direction,
-                description: this.description
+                description: this.description,
+                checksum: this.checksum,
+                checksumPos: this.checksumPos,
+                checksumStart: this.checksumStart,
+                checksumLen: this.checksumLen
             });
 
             // 字段逐条对齐：已有的改、新的加、删掉的删
@@ -330,18 +349,14 @@ const ZexCommandDialog = observer(
                         ) : field.source == "widget" ? (
                             <select
                                 className="form-select"
-                                multiple={true}
-                                size={4}
-                                value={field.widgets}
-                                onChange={event => {
-                                    const picked = Array.from(
-                                        event.target.selectedOptions
-                                    ).map(o => o.value);
+                                value={field.widget}
+                                onChange={event =>
                                     this.updateField(index, {
-                                        widgets: picked
-                                    });
-                                }}
+                                        widget: event.target.value
+                                    })
+                                }
                             >
+                                <option value="" />
                                 {getZexProjectWidgetNames(
                                     this.context.project
                                 ).map(item => (
@@ -371,22 +386,19 @@ const ZexCommandDialog = observer(
             );
         }
 
-        /** 命令字提示：占内置号的直接说清，私有段给个建议 */
-    codeHint = () => {
-        const builtin = zexBuiltinCommandByCode(this.code);
-        if (builtin) {
-            return _(
-                "zex.command.code.builtin",
-                `0x${this.code.toString(16).toUpperCase()} 是内置指令 ${builtin.name}，自定义指令请换号`
+        /** 帧头提示：合法就显示字节，非法就说明原因 */
+        frameHeaderHint = () => {
+            const result = this.frameHeaderCheck();
+            if (!result.valid) {
+                return result.error;
+            }
+            const bytes = (result.bytes || []).map(b =>
+                b.toString(16).toUpperCase().padStart(2, "0")
             );
-        }
-        return _(
-            "zex.command.code.private",
-            `自定义指令建议用厂商私有段 0x${ZEX_COMMAND_PRIVATE_CODE_MIN.toString(16).toUpperCase()}-0x${ZEX_COMMAND_PRIVATE_CODE_MAX.toString(16).toUpperCase()}`
-        );
-    };
+            return _("zex.command.frameHeader.ok", "帧头字节：") + bytes.join(" ");
+        };
 
-    render() {
+        render() {
             return (
                 <Dialog
                     modal={true}
@@ -409,17 +421,17 @@ const ZexCommandDialog = observer(
                                 this.name = value;
                             })}
                         />
-                        <NumberInputProperty
-                            name={_("zex.command.code", "Command code")}
-                            value={this.code}
-                            min={0}
-                            max={ZEX_COMMAND_CODE_MAX}
-                            onChange={action((value: number) => {
-                                this.code = value;
+                        <TextInputProperty
+                            name={_("zex.command.frameHeader", "Frame header")}
+                            value={this.frameHeader}
+                            onChange={action((value: string) => {
+                                this.frameHeader = value
+                                    .replace(/\s+/g, "")
+                                    .toUpperCase();
                             })}
                         />
                         <div className="text-muted small">
-                            {this.codeHint()}
+                            {this.frameHeaderHint()}
                         </div>
                         <SelectProperty
                             name={_("zex.command.direction", "Direction")}
@@ -443,6 +455,52 @@ const ZexCommandDialog = observer(
                         />
                     </PropertyList>
 
+                    <PropertyList>
+                        <SelectProperty
+                            name={_("zex.command.checksum", "Checksum")}
+                            value={this.checksum}
+                            onChange={action((value: string) => {
+                                this.checksum = value;
+                            })}
+                        >
+                            {ZEX_COMMAND_CHECKSUMS.map(checksum => (
+                                <option key={checksum} value={checksum}>
+                                    {zexCommandChecksumLabel(checksum)}
+                                </option>
+                            ))}
+                        </SelectProperty>
+                        <NumberInputProperty
+                            name={_("zex.command.checksumPos", "Checksum position")}
+                            value={this.checksumPos}
+                            min={-1}
+                            onChange={action((value: number) => {
+                                this.checksumPos = value;
+                            })}
+                        />
+                        <NumberInputProperty
+                            name={_("zex.command.checksumStart", "Checksum start")}
+                            value={this.checksumStart}
+                            min={0}
+                            onChange={action((value: number) => {
+                                this.checksumStart = value;
+                            })}
+                        />
+                        <NumberInputProperty
+                            name={_("zex.command.checksumLen", "Checksum length")}
+                            value={this.checksumLen}
+                            min={0}
+                            onChange={action((value: number) => {
+                                this.checksumLen = value;
+                            })}
+                        />
+                        <div className="text-muted small">
+                            {_(
+                                "zex.command.checksum.hint",
+                                "校验字节位置 -1 表示放在帧尾；参与校验的起始偏移与长度从帧头开始算，长度 0 表示整帧"
+                            )}
+                        </div>
+                    </PropertyList>
+
                     <div className="d-flex align-items-center justify-content-between mt-3 mb-1">
                         <b>{_("zex.command.fields", "Payload fields")}</b>
                         <IconAction
@@ -462,7 +520,10 @@ const ZexCommandDialog = observer(
                                     {_("zex.command.field.bigEndian", "Big endian")}
                                 </th>
                                 <th>
-                                    {_("zex.command.field.source", "Source")}
+                                    {zexNormalizeDirection(this.direction) ==
+                                    "input"
+                                        ? _("zex.command.field.target", "Target")
+                                        : _("zex.command.field.source", "Source")}
                                 </th>
                                 <th>{_("zex.command.field.value", "Value")}</th>
                                 <th />

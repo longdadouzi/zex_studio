@@ -1109,7 +1109,7 @@ function listCommands(context: AiToolContext): AiToolResult {
             .map((f: any) => `${f.name}:${f.type}`)
             .join(", ");
         return (
-            `name=${c.name} code=0x${(c.code ?? 0).toString(16)} ` +
+            `name=${c.name} frameHeader=${c.frameHeader ?? ""} ` +
             `direction=${c.direction}` +
             (fields ? ` fields=[${fields}]` : "")
         );
@@ -1133,13 +1133,26 @@ function addCommand(context: AiToolContext, input: any): AiToolResult {
         return { result: "缺少 name", isError: true };
     }
 
-    const code = input.code ?? 0;
+    const frameHeader = String(input.frameHeader ?? "")
+        .trim()
+        .toUpperCase();
+
+    if (!frameHeader) {
+        return {
+            result: "缺少 frameHeader（1~2 字节 hex，如 AA55）",
+            isError: true
+        };
+    }
 
     const command = createObject<any>(
         context.projectStore,
         {
             name: input.name,
-            code: code,
+            frameHeader: frameHeader,
+            checksum: input.checksum || "none",
+            checksumPos: input.checksumPos ?? -1,
+            checksumStart: input.checksumStart ?? 0,
+            checksumLen: input.checksumLen ?? 0,
             direction: input.direction || "output",
             description: input.description || ""
         },
@@ -1169,7 +1182,7 @@ function addCommand(context: AiToolContext, input: any): AiToolResult {
 
     return {
         result:
-            `已创建指令 ${input.name}（code=0x${code.toString(16)}，` +
+            `已创建指令 ${input.name}（帧头 ${frameHeader}，` +
             `direction=${input.direction || "output"}）`
     };
 }
@@ -1594,15 +1607,24 @@ export function getAiToolDefs(): AiToolDef[] {
         {
             name: "add_command",
             description:
-                "造一条自定义串口指令。code 是十六进制命令字（传十进制整数即可），" +
+                "造一条自定义串口指令。frameHeader 是 1~2 字节帧头（hex 字符串，如 AA55；" +
+                "不能是 5AA5、5ACC，也不能是 0x01~0xF7），" +
                 "direction 是 output（屏发）或 input（屏收）。",
             input_schema: {
                 type: "object",
                 properties: {
                     name: { type: "string", description: "指令名" },
-                    code: { type: "integer", description: "命令字，十进制整数" },
+                    frameHeader: {
+                        type: "string",
+                        description: "帧头 hex，1~2 字节，如 AA55"
+                    },
                     direction: { type: "string", description: "output 或 input" },
                     description: { type: "string", description: "指令说明" },
+                    checksum: {
+                        type: "string",
+                        description:
+                            "校验方式：none / modbus_crc / crc32 / sum / xor"
+                    },
                     fields: {
                         type: "array",
                         description: "指令的字段清单",

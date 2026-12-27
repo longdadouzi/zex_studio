@@ -13,6 +13,7 @@ import {
 } from "project-editor/core/object";
 
 import { Message } from "project-editor/store";
+import type { ProjectStore } from "project-editor/store";
 import { ProjectEditor } from "project-editor/project-editor-interface";
 import type { ProjectEditorFeature } from "project-editor/store/features";
 import { getZexWidgetTargetLabel } from "project-editor/zex/widget-common";
@@ -49,8 +50,29 @@ export const ZEX_COMMAND_FIELD_SOURCES: ZexCommandFieldSource[] = [
     "variable"
 ];
 
-/** 命令字上限：帧里命令字固定占 1 字节 */
-export const ZEX_COMMAND_CODE_MAX = 0xff;
+/** 校验算法 */
+export type ZexCommandChecksum =
+    | "none"
+    | "modbus_crc"
+    | "crc32"
+    | "sum"
+    | "xor";
+
+export const ZEX_COMMAND_CHECKSUMS: ZexCommandChecksum[] = [
+    "none",
+    "modbus_crc",
+    "crc32",
+    "sum",
+    "xor"
+];
+
+/** 内置指令集帧头 / ADM 传输层帧头：自定义指令不能占用 */
+export const ZEX_BUILTIN_FRAME_HEADER = "5AA5";
+export const ZEX_ADM_FRAME_HEADER = "5ACC";
+
+/** Modbus 从站地址区间 */
+export const ZEX_MODBUS_ADDRESS_MIN = 0x01;
+export const ZEX_MODBUS_ADDRESS_MAX = 0xf7;
 
 export function zexCommandDirectionLabel(direction: string): string {
     switch (direction) {
@@ -72,6 +94,22 @@ export function zexCommandFieldSourceLabel(source: string): string {
             return _("zex.command.field.source.variable", "Variable");
     }
     return source;
+}
+
+export function zexCommandChecksumLabel(checksum: string): string {
+    switch (checksum) {
+        case "none":
+            return _("zex.command.checksum.none", "No checksum");
+        case "modbus_crc":
+            return _("zex.command.checksum.modbus_crc", "CRC-16 / MODBUS");
+        case "crc32":
+            return _("zex.command.checksum.crc32", "CRC-32");
+        case "sum":
+            return _("zex.command.checksum.sum", "Sum (low 8 bits)");
+        case "xor":
+            return _("zex.command.checksum.xor", "XOR");
+    }
+    return checksum;
 }
 
 /** 控件候选：指令是工程级的，控件跨页列出；打包时按组件所在页解析成页内号 */
@@ -141,6 +179,125 @@ export function zexCommandDirectionMatches(
         return true;
     }
     return wanted == "output" ? direction == "send" : direction == "recv";
+}
+
+/** 方向归一：老工程里的 send / recv 也认 */
+export function zexNormalizeDirection(direction: string): ZexCommandDirection {
+    return direction == "input" || direction == "recv" ? "input" : "output";
+}
+
+/** 帧头文本 → 字节数组；不是 1~2 字节 hex 时返回 null */
+export function zexParseFrameHeader(text: string): number[] | null {
+    const cleaned = (text || "")
+        .replace(/\s+/g, "")
+        .replace(/^0[xX]/, "");
+
+    if (!cleaned || !/^[0-9a-fA-F]+$/.test(cleaned)) {
+        return null;
+    }
+
+    if (cleaned.length % 2 !== 0 || cleaned.length < 2 || cleaned.length > 4) {
+        return null;
+    }
+
+    const bytes: number[] = [];
+    for (let i = 0; i < cleaned.length; i += 2) {
+        bytes.push(parseInt(cleaned.substr(i, 2), 16));
+    }
+    return bytes;
+}
+
+/** 字节数组 → 大写 hex 串 */
+export function zexFrameHeaderToHex(bytes: number[]): string {
+    return bytes
+        .map(b => b.toString(16).toUpperCase().padStart(2, "0"))
+        .join("");
+}
+
+/** 帧头是否落在禁用值里（不含同方向唯一性检查） */
+export function zexFrameHeaderBannedReason(bytes: number[]): string | undefined {
+    const hex = zexFrameHeaderToHex(bytes);
+
+    if (hex == ZEX_BUILTIN_FRAME_HEADER) {
+        return _(
+            "zex.command.frameHeader.builtin",
+            "帧头 5AA5 是内置指令集帧头，自定义指令不能占用"
+        );
+    }
+
+    if (hex == ZEX_ADM_FRAME_HEADER) {
+        return _(
+            "zex.command.frameHeader.adm",
+            "帧头 5ACC 是 ADM 传输层帧头，自定义指令不能占用"
+        );
+    }
+
+    if (
+        bytes.length == 1 &&
+        bytes[0] >= ZEX_MODBUS_ADDRESS_MIN &&
+        bytes[0] <= ZEX_MODBUS_ADDRESS_MAX
+    ) {
+        return _(
+            "zex.command.frameHeader.modbus",
+            "单字节帧头落在 Modbus 从站地址区间 0x01~0xF7，请改成 0x00 或 0xF8~0xFF"
+        );
+    }
+
+    return undefined;
+}
+
+export interface ZexFrameHeaderResult {
+    valid: boolean;
+    bytes?: number[];
+    error?: string;
+}
+
+/** 帧头合法性：格式、禁用值、同方向唯一 */
+export function zexValidateFrameHeader(
+    text: string,
+    direction: string,
+    siblings: ZexCommand[],
+    self?: ZexCommand
+): ZexFrameHeaderResult {
+    const bytes = zexParseFrameHeader(text);
+    if (!bytes) {
+        return {
+            valid: false,
+            error: _(
+                "zex.command.frameHeader.invalid",
+                "帧头必须是 1~2 字节的十六进制数，例如 5A 或 5AA5"
+            )
+        };
+    }
+
+    const hex = zexFrameHeaderToHex(bytes);
+
+    const banned = zexFrameHeaderBannedReason(bytes);
+    if (banned) {
+        return { valid: false, error: banned };
+    }
+
+    const wanted = zexNormalizeDirection(direction);
+    const duplicate = siblings.find(
+        other =>
+            other !== self &&
+            other?.frameHeader &&
+            zexNormalizeDirection(other.direction) == wanted &&
+            zexParseFrameHeader(other.frameHeader) &&
+            zexFrameHeaderToHex(zexParseFrameHeader(other.frameHeader)!) == hex
+    );
+
+    if (duplicate) {
+        return {
+            valid: false,
+            error: _(
+                "zex.command.frameHeader.duplicate",
+                `帧头 ${hex} 已被同方向的指令「${duplicate.name || ""}」占用`
+            )
+        };
+    }
+
+    return { valid: true, bytes };
 }
 
 /** 内置协议指令：命令字固定，走协议包装（LEN + 命令字 + 校验），不碰用户定义的字段 */
@@ -238,15 +395,6 @@ export const ZEX_BUILTIN_COMMANDS: ZexBuiltinCommand[] = [
 
 const ZEX_BUILTIN_REF_PREFIX = "@builtin:";
 
-/** 自定义指令的命令字不能占内置指令的号：内置清单见 ZEX_BUILTIN_COMMANDS */
-export function zexBuiltinCommandByCode(code: number): ZexBuiltinCommand | undefined {
-    return ZEX_BUILTIN_COMMANDS.find(c => c.code === code);
-}
-
-/** 厂商私有段：自定义指令的命令字建议落在这段 */
-export const ZEX_COMMAND_PRIVATE_CODE_MIN = 0xf0;
-export const ZEX_COMMAND_PRIVATE_CODE_MAX = 0xff;
-
 export function zexBuiltinCommandRef(code: number): string {
     return (
         ZEX_BUILTIN_REF_PREFIX +
@@ -292,9 +440,7 @@ export function getZexCommandTargets(
             )
             .map(command => ({
                 id: command.name,
-                label: `${command.name} (0x${(command.code ?? 0)
-                    .toString(16)
-                    .toUpperCase()})`
+                label: `${command.name} [${(command.frameHeader || "?").toUpperCase()}]`
             })),
         ...ZEX_BUILTIN_COMMANDS.filter(
             command => command.direction == direction
@@ -333,8 +479,6 @@ export class ZexCommandField extends EezObject {
     value: string;
     variable: string;
     widget: string;
-    /** 一个数据段可以绑多个控件：收到一条指令时同时写这几个控件 */
-    widgets: string[];
 
     static classInfo: ClassInfo = {
         label: (object: ZexCommandField) => object.name || "Field",
@@ -394,20 +538,13 @@ export class ZexCommandField extends EezObject {
                 enumItems: (field: ZexCommandField) =>
                     getZexProjectWidgetNames(field),
                 disabled: (field: ZexCommandField) => field.source != "widget"
-            },
-            {
-                name: "widgets",
-                displayName: _("zex.command.field.widgets", "Widgets"),
-                type: PropertyType.StringArray,
-                disabled: (field: ZexCommandField) => field.source != "widget"
             }
         ],
 
         defaultValue: {
             type: "u8",
             bigEndian: true,
-            source: "const",
-            widgets: []
+            source: "const"
         },
 
         check: (field: ZexCommandField, messages: IMessage[]) => {
@@ -441,11 +578,7 @@ export class ZexCommandField extends EezObject {
                 );
             }
 
-            if (
-                field.source == "widget" &&
-                !field.widget &&
-                !(field.widgets && field.widgets.length > 0)
-            ) {
+            if (field.source == "widget" && !field.widget) {
                 messages.push(
                     new Message(
                         MessageType.ERROR,
@@ -467,8 +600,7 @@ export class ZexCommandField extends EezObject {
             source: observable,
             value: observable,
             variable: observable,
-            widget: observable,
-            widgets: observable
+            widget: observable
         });
     }
 }
@@ -479,9 +611,13 @@ registerClass("ZexCommandField", ZexCommandField);
 
 export class ZexCommand extends EezObject {
     name: string;
-    code: number;
+    frameHeader: string;
     direction: string;
     description: string;
+    checksum: string;
+    checksumPos: number;
+    checksumStart: number;
+    checksumLen: number;
     fields: ZexCommandField[];
 
     static classInfo: ClassInfo = {
@@ -494,9 +630,9 @@ export class ZexCommand extends EezObject {
                 type: PropertyType.String
             },
             {
-                name: "code",
-                displayName: _("zex.command.code", "Command code"),
-                type: PropertyType.Number
+                name: "frameHeader",
+                displayName: _("zex.command.frameHeader", "Frame header"),
+                type: PropertyType.String
             },
             {
                 name: "direction",
@@ -515,6 +651,32 @@ export class ZexCommand extends EezObject {
                 type: PropertyType.String
             },
             {
+                name: "checksum",
+                displayName: _("zex.command.checksum", "Checksum"),
+                type: PropertyType.Enum,
+                enumItems: () =>
+                    ZEX_COMMAND_CHECKSUMS.map(checksum => ({
+                        id: checksum,
+                        label: zexCommandChecksumLabel(checksum)
+                    })),
+                enumDisallowUndefined: true
+            },
+            {
+                name: "checksumPos",
+                displayName: _("zex.command.checksumPos", "Checksum position"),
+                type: PropertyType.Number
+            },
+            {
+                name: "checksumStart",
+                displayName: _("zex.command.checksumStart", "Checksum start"),
+                type: PropertyType.Number
+            },
+            {
+                name: "checksumLen",
+                displayName: _("zex.command.checksumLen", "Checksum length"),
+                type: PropertyType.Number
+            },
+            {
                 name: "fields",
                 type: PropertyType.Array,
                 typeClass: ZexCommandField,
@@ -527,6 +689,11 @@ export class ZexCommand extends EezObject {
 
         defaultValue: {
             direction: "output",
+            frameHeader: "",
+            checksum: "none",
+            checksumPos: -1,
+            checksumStart: 0,
+            checksumLen: 0,
             fields: []
         },
 
@@ -572,43 +739,30 @@ export class ZexCommand extends EezObject {
                 );
             }
 
-            if (
-                command.code == undefined ||
-                command.code < 0 ||
-                command.code > ZEX_COMMAND_CODE_MAX
-            ) {
+            const header = zexValidateFrameHeader(
+                command.frameHeader || "",
+                command.direction,
+                siblings,
+                command
+            );
+
+            if (!header.valid) {
                 messages.push(
-                    new Message(
-                        MessageType.ERROR,
-                        `Command code must be between 0 and ${ZEX_COMMAND_CODE_MAX}`,
-                        command
-                    )
+                    new Message(MessageType.ERROR, header.error!, command)
                 );
-            } else if (
-                siblings.some(
-                    other =>
-                        other !== command &&
-                        other.direction == command.direction &&
-                        other.code == command.code
-                )
-            ) {
-                messages.push(
-                    new Message(
-                        MessageType.ERROR,
-                        `Command code ${command.code} is already used by another ${command.direction} command`,
-                        command
-                    )
-                );
-            } else {
-                const builtin = zexBuiltinCommandByCode(command.code);
-                if (builtin) {
-                    messages.push(
-                        new Message(
-                            MessageType.ERROR,
-                            `Command code ${command.code} is a built-in command (${builtin.name}); use 0xF0-0xFF for custom commands`,
-                            command
-                        )
-                    );
+            }
+
+            if (zexNormalizeDirection(command.direction) == "input") {
+                for (const field of command.fields) {
+                    if (field.type == "text") {
+                        messages.push(
+                            new Message(
+                                MessageType.ERROR,
+                                "输入方向的指令不允许 text 字段：变长字段没法对齐字节流",
+                                field
+                            )
+                        );
+                    }
                 }
             }
         }
@@ -619,9 +773,13 @@ export class ZexCommand extends EezObject {
 
         makeObservable(this, {
             name: observable,
-            code: observable,
+            frameHeader: observable,
             direction: observable,
             description: observable,
+            checksum: observable,
+            checksumPos: observable,
+            checksumStart: observable,
+            checksumLen: observable,
             fields: observable
         });
     }
@@ -661,6 +819,12 @@ export class ZexCommands extends EezObject {
 registerClass("ZexCommands", ZexCommands);
 
 ////////////////////////////////////////////////////////////////////////////////
+
+/** Commands 面板的「导入」入口：批量导入一批自定义指令 */
+export function zexShowZexCommandImportDialog(projectStore: ProjectStore) {
+    const { showZexCommandImportDialog } = require("./ZexCommandImportDialog");
+    showZexCommandImportDialog(projectStore);
+}
 
 const feature: ProjectEditorFeature = {
     name: "eezstudio-project-feature-zex-commands",
