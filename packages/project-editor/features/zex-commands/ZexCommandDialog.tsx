@@ -21,10 +21,13 @@ import {
     ZEX_COMMAND_DIRECTIONS,
     ZEX_COMMAND_FIELD_SOURCES,
     ZEX_COMMAND_FIELD_TYPES,
+    ZEX_COMMAND_PRIVATE_CODE_MAX,
+    ZEX_COMMAND_PRIVATE_CODE_MIN,
     ZexCommand,
     ZexCommandField,
     getZexGlobalVariableNames,
     getZexProjectWidgetNames,
+    zexBuiltinCommandByCode,
     zexCommandDirectionLabel,
     zexCommandFieldSourceLabel
 } from "./zex-commands";
@@ -39,6 +42,8 @@ interface FieldDraft {
     value: string;
     variable: string;
     widget: string;
+    /** 一个数据段可以绑多个控件 */
+    widgets: string[];
     /** 编辑已有指令时对应的工程字段；新建的字段没有 */
     object?: ZexCommandField;
 }
@@ -51,7 +56,8 @@ function fieldValues(draft: FieldDraft) {
         source: draft.source,
         value: draft.value,
         variable: draft.variable,
-        widget: draft.widget
+        widget: draft.widgets[0] || "",
+        widgets: draft.widgets
     };
 }
 
@@ -93,6 +99,12 @@ const ZexCommandDialog = observer(
                     value: field.value || "",
                     variable: field.variable || "",
                     widget: field.widget || "",
+                    widgets:
+                        field.widgets && field.widgets.length > 0
+                            ? [...field.widgets]
+                            : field.widget
+                              ? [field.widget]
+                              : [],
                     object: field
                 }));
             }
@@ -114,7 +126,8 @@ const ZexCommandDialog = observer(
                 source: "const",
                 value: "",
                 variable: "",
-                widget: ""
+                widget: "",
+                widgets: []
             });
         });
 
@@ -140,6 +153,11 @@ const ZexCommandDialog = observer(
                 return false;
             }
 
+            /* 命令字占内置指令的号：屏会把它当内置指令处理 */
+            if (zexBuiltinCommandByCode(this.code)) {
+                return false;
+            }
+
             for (const field of this.fields) {
                 if (!field.name.trim()) {
                     return false;
@@ -147,7 +165,7 @@ const ZexCommandDialog = observer(
                 if (field.source == "variable" && !field.variable) {
                     return false;
                 }
-                if (field.source == "widget" && !field.widget) {
+                if (field.source == "widget" && field.widgets.length === 0) {
                     return false;
                 }
             }
@@ -312,14 +330,18 @@ const ZexCommandDialog = observer(
                         ) : field.source == "widget" ? (
                             <select
                                 className="form-select"
-                                value={field.widget}
-                                onChange={event =>
+                                multiple={true}
+                                size={4}
+                                value={field.widgets}
+                                onChange={event => {
+                                    const picked = Array.from(
+                                        event.target.selectedOptions
+                                    ).map(o => o.value);
                                     this.updateField(index, {
-                                        widget: event.target.value
-                                    })
-                                }
+                                        widgets: picked
+                                    });
+                                }}
                             >
-                                <option value="" />
                                 {getZexProjectWidgetNames(
                                     this.context.project
                                 ).map(item => (
@@ -349,7 +371,22 @@ const ZexCommandDialog = observer(
             );
         }
 
-        render() {
+        /** 命令字提示：占内置号的直接说清，私有段给个建议 */
+    codeHint = () => {
+        const builtin = zexBuiltinCommandByCode(this.code);
+        if (builtin) {
+            return _(
+                "zex.command.code.builtin",
+                `0x${this.code.toString(16).toUpperCase()} 是内置指令 ${builtin.name}，自定义指令请换号`
+            );
+        }
+        return _(
+            "zex.command.code.private",
+            `自定义指令建议用厂商私有段 0x${ZEX_COMMAND_PRIVATE_CODE_MIN.toString(16).toUpperCase()}-0x${ZEX_COMMAND_PRIVATE_CODE_MAX.toString(16).toUpperCase()}`
+        );
+    };
+
+    render() {
             return (
                 <Dialog
                     modal={true}
@@ -381,6 +418,9 @@ const ZexCommandDialog = observer(
                                 this.code = value;
                             })}
                         />
+                        <div className="text-muted small">
+                            {this.codeHint()}
+                        </div>
                         <SelectProperty
                             name={_("zex.command.direction", "Direction")}
                             value={this.direction}

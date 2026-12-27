@@ -238,6 +238,15 @@ export const ZEX_BUILTIN_COMMANDS: ZexBuiltinCommand[] = [
 
 const ZEX_BUILTIN_REF_PREFIX = "@builtin:";
 
+/** 自定义指令的命令字不能占内置指令的号：内置清单见 ZEX_BUILTIN_COMMANDS */
+export function zexBuiltinCommandByCode(code: number): ZexBuiltinCommand | undefined {
+    return ZEX_BUILTIN_COMMANDS.find(c => c.code === code);
+}
+
+/** 厂商私有段：自定义指令的命令字建议落在这段 */
+export const ZEX_COMMAND_PRIVATE_CODE_MIN = 0xf0;
+export const ZEX_COMMAND_PRIVATE_CODE_MAX = 0xff;
+
 export function zexBuiltinCommandRef(code: number): string {
     return (
         ZEX_BUILTIN_REF_PREFIX +
@@ -324,6 +333,8 @@ export class ZexCommandField extends EezObject {
     value: string;
     variable: string;
     widget: string;
+    /** 一个数据段可以绑多个控件：收到一条指令时同时写这几个控件 */
+    widgets: string[];
 
     static classInfo: ClassInfo = {
         label: (object: ZexCommandField) => object.name || "Field",
@@ -383,13 +394,20 @@ export class ZexCommandField extends EezObject {
                 enumItems: (field: ZexCommandField) =>
                     getZexProjectWidgetNames(field),
                 disabled: (field: ZexCommandField) => field.source != "widget"
+            },
+            {
+                name: "widgets",
+                displayName: _("zex.command.field.widgets", "Widgets"),
+                type: PropertyType.StringArray,
+                disabled: (field: ZexCommandField) => field.source != "widget"
             }
         ],
 
         defaultValue: {
             type: "u8",
             bigEndian: true,
-            source: "const"
+            source: "const",
+            widgets: []
         },
 
         check: (field: ZexCommandField, messages: IMessage[]) => {
@@ -423,7 +441,11 @@ export class ZexCommandField extends EezObject {
                 );
             }
 
-            if (field.source == "widget" && !field.widget) {
+            if (
+                field.source == "widget" &&
+                !field.widget &&
+                !(field.widgets && field.widgets.length > 0)
+            ) {
                 messages.push(
                     new Message(
                         MessageType.ERROR,
@@ -445,7 +467,8 @@ export class ZexCommandField extends EezObject {
             source: observable,
             value: observable,
             variable: observable,
-            widget: observable
+            widget: observable,
+            widgets: observable
         });
     }
 }
@@ -576,6 +599,17 @@ export class ZexCommand extends EezObject {
                         command
                     )
                 );
+            } else {
+                const builtin = zexBuiltinCommandByCode(command.code);
+                if (builtin) {
+                    messages.push(
+                        new Message(
+                            MessageType.ERROR,
+                            `Command code ${command.code} is a built-in command (${builtin.name}); use 0xF0-0xFF for custom commands`,
+                            command
+                        )
+                    );
+                }
             }
         }
     };
