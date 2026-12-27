@@ -104,7 +104,6 @@ files.push(
 (async function () {
     const config: any = {
         appId: "studio.zex.app",
-        companyName: "Zeltrix",
         copyright: "Copyright © 2026 ZEX",
         productName,
 
