@@ -39,4 +39,4 @@ A standard sequence output. It is activated when the animation is finished, ie. 
 # EXAMPLES
 
 - _Animation_
-- _sld-eez-flow-demo_
+- _sld-zex-flow-demo_

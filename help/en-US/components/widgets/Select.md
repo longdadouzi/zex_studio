@@ -21,4 +21,4 @@ Style used when rendering the background of the Widget.
 
 # EXAMPLES
 
-* _eez-gui-widgets-demo_
+* _zex-widgets-demo_

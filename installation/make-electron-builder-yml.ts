@@ -104,6 +104,7 @@ files.push(
 (async function () {
     const config: any = {
         appId: "studio.zex.app",
+        companyName: "Zeltrix",
         copyright: "Copyright © 2026 ZEX",
         productName,
 
@@ -131,12 +132,6 @@ files.push(
                 name: "ZEX Studio Project",
                 role: "Editor",
                 mimeType: "application/x-eez-project"
-            },
-            {
-                ext: "eez-dashboard",
-                name: "EEZ Dashboard",
-                role: "Editor",
-                mimeType: "application/x-eez-dashboard"
             }
         ],
 
@@ -212,8 +207,7 @@ files.push(
             icon: "./icon.icns",
             category: "Utility",
             synopsis: packageJson.description,
-            description:
-                "ZEX Studio is a cross-platform visual development tool based on EEZ Studio.",
+            description: "ZEX Studio 是泽显电子的串口屏组态上位机。",
             mimeTypes: [
                 "application/x-zex-project",
                 "application/x-eez-project"

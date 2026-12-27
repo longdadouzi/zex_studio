@@ -6,7 +6,7 @@ It evaluates a JavaScript expression and sends the result through `result` outpu
 
 ## Expression
 
-The JavaScript expression to be evaluated. EEZ Flow expression written inside curly brackets can be inserted in several places within the expression.  
+The JavaScript expression to be evaluated. Flow expression written inside curly brackets can be inserted in several places within the expression.  
 For example in the JavaScript expression `Math.random() * {num_items}`, this `{num_items}` is a Flow expression, i.e. it takes the value of the `num_items` variable that comes from the Flow before handing it off to JavaScript to calculate the complete expression.
 
 

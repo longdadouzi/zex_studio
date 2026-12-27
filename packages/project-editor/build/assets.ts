@@ -1882,6 +1882,51 @@ export async function buildAssets(
 
             if (
                 !sectionNames ||
+                sectionNames.indexOf("ZEX_FOR_LVGL_CHECK") !== -1
+            ) {
+                result.ZEX_FOR_LVGL_CHECK =
+                    await assets.lvglBuild.buildEezForLvglCheck();
+            }
+
+            // Flow 运行时相关的代码片段：模板里用 ${zex-studio XXX} 占位，
+            // 实际内容由这里给出，保证生成的 C 代码与上游一致
+            if (!sectionNames || sectionNames.indexOf("FLOW_INCLUDE") !== -1) {
+                result.FLOW_INCLUDE = "#include <eez/flow/flow.h>";
+            }
+
+            if (
+                !sectionNames ||
+                sectionNames.indexOf("FLOW_LVGL_API_INCLUDE") !== -1
+            ) {
+                result.FLOW_LVGL_API_INCLUDE =
+                    "#include <eez/flow/lvgl_api.h>";
+            }
+
+            if (
+                !sectionNames ||
+                sectionNames.indexOf("FLOW_VARS_INCLUDE") !== -1
+            ) {
+                result.FLOW_VARS_INCLUDE = "#include <eez/core/vars.h>";
+            }
+
+            if (
+                !sectionNames ||
+                sectionNames.indexOf("FLOW_NAMESPACE") !== -1
+            ) {
+                result.FLOW_NAMESPACE = "using namespace eez;";
+            }
+
+            if (!sectionNames || sectionNames.indexOf("FLOW_INIT") !== -1) {
+                result.FLOW_INIT =
+                    "eez_flow_init(assets, sizeof(assets), (lv_obj_t **)&objects, sizeof(objects), images, sizeof(images), actions);";
+            }
+
+            if (!sectionNames || sectionNames.indexOf("FLOW_TICK") !== -1) {
+                result.FLOW_TICK = "eez_flow_tick();";
+            }
+
+            if (
+                !sectionNames ||
                 sectionNames.indexOf("LVGL_LOAD_FIRST_SCREEN") !== -1
             ) {
                 result.LVGL_LOAD_FIRST_SCREEN =

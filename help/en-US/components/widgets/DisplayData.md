@@ -34,4 +34,4 @@ This property defines how often the content of this widget will be refreshed. It
 
 # EXAMPLES
 
-* _eez-gui-widgets-demo_
+* _zex-widgets-demo_

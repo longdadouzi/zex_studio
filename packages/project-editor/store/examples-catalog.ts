@@ -54,7 +54,7 @@ class ExamplesCatalog {
             });
         } catch (error) {
             notification.error(
-                `Failed to load eez-project examples catalog (${error})`
+                `Failed to load zex-project examples catalog (${error})`
             );
         }
 
@@ -122,7 +122,7 @@ class ExamplesCatalog {
         } catch (error) {
             console.error(error);
             notification.error(
-                `Failed to download eez-project examples catalog version`
+                `Failed to download zex-project examples catalog version`
             );
         }
 
@@ -149,7 +149,7 @@ class ExamplesCatalog {
 
             req.addEventListener("error", error => {
                 console.error(
-                    "Failed to download catalog-version.json for eez-project examples",
+                    "Failed to download catalog-version.json for zex-project examples",
                     error
                 );
                 reject(error);
@@ -167,7 +167,7 @@ class ExamplesCatalog {
         req.open("GET", CATALOG_DOWNLOAD_URL);
 
         const progressToastId = notification.info(
-            "Downloading eez-project examples catalog ...",
+            "Downloading zex-project examples catalog ...",
             {
                 autoClose: false,
                 hideProgressBar: false
@@ -177,8 +177,8 @@ class ExamplesCatalog {
         req.addEventListener("progress", event => {
             notification.update(progressToastId, {
                 render: event.total
-                    ? `Downloading eez-project examples catalog: ${event.loaded} of ${event.total}`
-                    : `Downloading eez-project examples catalog: ${event.loaded}`
+                    ? `Downloading zex-project examples catalog: ${event.loaded} of ${event.total}`
+                    : `Downloading zex-project examples catalog: ${event.loaded}`
             });
         });
 
@@ -201,16 +201,16 @@ class ExamplesCatalog {
 
             notification.update(progressToastId, {
                 type: notification.SUCCESS,
-                render: `The latest eez-project examples catalog successfully downloaded.`,
+                render: `The latest zex-project examples catalog successfully downloaded.`,
                 autoClose: 5000
             });
         });
 
         req.addEventListener("error", error => {
-            console.error("eez-project examples catalog download error", error);
+            console.error("zex-project examples catalog download error", error);
             notification.update(progressToastId, {
                 type: notification.ERROR,
-                render: `Failed to download eez-project examples catalog.`,
+                render: `Failed to download zex-project examples catalog.`,
                 autoClose: 5000
             });
         });

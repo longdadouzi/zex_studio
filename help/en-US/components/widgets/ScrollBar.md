@@ -57,4 +57,4 @@ The text that will be displayed inside the right/bottom button. Usually a single
 
 # EXAMPLES
 
-* _eez-gui-widgets-demo_
+* _zex-widgets-demo_

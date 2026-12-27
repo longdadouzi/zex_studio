@@ -26,4 +26,4 @@ Style used to render the selected button.
 
 # EXAMPLES
 
-* _eez-gui-widgets-demo_
+* _zex-widgets-demo_

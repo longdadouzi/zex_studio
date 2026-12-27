@@ -23,7 +23,6 @@ import { APP_NAME } from "main/util";
 import { undoManager } from "eez-studio-shared/store";
 import { isDev } from "eez-studio-shared/util-electron";
 import {
-    DASHBOARD_FILE_EXT,
     isDashboardFile,
     isProjectFile,
     PROJECT_OPEN_FILE_FILTER
@@ -63,10 +62,6 @@ async function openProjectWithFileDialog(focusedWindow: BaseWindow) {
         properties: ["openFile"],
         filters: [
             PROJECT_OPEN_FILE_FILTER,
-            {
-                name: "EEZ Dashboard",
-                extensions: [DASHBOARD_FILE_EXT]
-            },
             { name: "All Files", extensions: ["*"] }
         ]
     });
@@ -264,11 +259,7 @@ function buildFileMenu(win: IWindow | undefined) {
                         properties: ["openFile"],
                         filters: [
                             {
-                                name: "EEZ Debug Info",
-                                extensions: ["eez-debug-info"]
-                            },
-                            {
-                                name: "EEZ Debug Info",
+                                name: "ZEX 调试信息",
                                 extensions: ["eez-debug-info"]
                             },
                             { name: "All Files", extensions: ["*"] }

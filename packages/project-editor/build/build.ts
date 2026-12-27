@@ -115,10 +115,14 @@ export async function writeTextFile(
             content, 
             
             // hasFlowSupport then EEZ_FOR_LVGL is defined
-            sourceCleanupOptions.hasFlowSupport ? ["EEZ_FOR_LVGL"] : [],
-            
+            sourceCleanupOptions.hasFlowSupport
+                ? ["EEZ_FOR_LVGL", "ZEX_FOR_LVGL"]
+                : [],
+
             // noFlow then EEZ_FOR_LVGL is NOT defined
-            sourceCleanupOptions.hasFlowSupport ? [] : ["EEZ_FOR_LVGL"], 
+            sourceCleanupOptions.hasFlowSupport
+                ? []
+                : ["EEZ_FOR_LVGL", "ZEX_FOR_LVGL"],
 
             // Always exclude eez/ folder when generating source code for eez framework
             sourceCleanupOptions.hasFlowSupport && sourceCleanupOptions.generateSourceCodeForEezFramework ? ["eez/"] : []
@@ -266,7 +270,7 @@ async function getBuildResults(
     return buildResults;
 }
 
-const sectionNamesRegexp = /\/\/\$\{eez-studio (\w*)\s*(\w*)\}/g;
+const sectionNamesRegexp = /\/\/\$\{(?:eez|zex)-studio (\w*)\s*(\w*)\}/g;
 
 function getSectionNames(projectStore: ProjectStore): string[] {
     if (

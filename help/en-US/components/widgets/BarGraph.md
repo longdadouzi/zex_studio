@@ -63,4 +63,4 @@ Style used to render the `Threshold2` value.
 
 # EXAMPLES
 
-* _eez-gui-widgets-demo_
+* _zex-widgets-demo_

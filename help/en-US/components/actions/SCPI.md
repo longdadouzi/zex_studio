@@ -6,7 +6,7 @@ Executes one or more SCPI commands or queries on the selected instrument. When a
 
 ## Instrument
 
-Instrument object on which commands/queries are executed. This property is only present within the _Dashboard_ project when the instrument is connected remotely, i.e. it is possible to have open connections to several instruments at the same time. If it is an _EEZ-GUI_ project, then this property does not exist because we always use the device on which Flow is executed and we send SCPI commands to it.
+Instrument object on which commands/queries are executed. This property is only present within the _Dashboard_ project when the instrument is connected remotely, i.e. it is possible to have open connections to several instruments at the same time. If it is a _ZEX_ project, then this property does not exist because we always use the device on which Flow is executed and we send SCPI commands to it.
 
 ## Scpi
 

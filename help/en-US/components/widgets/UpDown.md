@@ -38,4 +38,4 @@ Style used to render the button.
 
 # EXAMPLES
 
-* _eez-gui-widgets-demo_
+* _zex-widgets-demo_

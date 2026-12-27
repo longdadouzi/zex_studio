@@ -681,7 +681,7 @@ export class WizardModel {
             displayHeight: model.height,
             // 每个型号一份模板：屏幕尺寸 / 圆屏已经烘焙在模板里
             projectFileUrl: getTemplatePathOrUrl(
-                "templates/v0.23.0/" + model.id + ".eez-project"
+                "templates/v0.23.0/" + model.id + ".zex-project"
             )
         }));
     }
@@ -696,19 +696,19 @@ export class WizardModel {
                 description: "Start your new LVGL project development here.",
                 projectFileUrl: {
                     "8.4.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL-8.3.eez-project"
+                        "templates/v0.23.0/LVGL-8.3.zex-project"
                     ),
                     "9.2.2": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL-9.0.eez-project"
+                        "templates/v0.23.0/LVGL-9.0.zex-project"
                     ),
                     "9.3.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL-9.0.eez-project"
+                        "templates/v0.23.0/LVGL-9.0.zex-project"
                     ),
                     "9.4.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL-9.0.eez-project"
+                        "templates/v0.23.0/LVGL-9.0.zex-project"
                     ),
                     "9.5.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL-9.0.eez-project"
+                        "templates/v0.23.0/LVGL-9.0.zex-project"
                     )
                 }
             },
@@ -721,19 +721,19 @@ export class WizardModel {
                     "Start your new LVGL with EEZ Flow project development here.",
                 projectFileUrl: {
                     "8.4.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL with EEZ Flow-8.3.eez-project"
+                        "templates/v0.23.0/LVGL with EEZ Flow-8.3.zex-project"
                     ),
                     "9.2.2": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.eez-project"
+                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.zex-project"
                     ),
                     "9.3.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.eez-project"
+                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.zex-project"
                     ),
                     "9.4.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.eez-project"
+                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.zex-project"
                     ),
                     "9.5.0": getTemplatePathOrUrl(
-                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.eez-project"
+                        "templates/v0.23.0/LVGL with EEZ Flow-9.0.zex-project"
                     )
                 }
             },
@@ -746,7 +746,7 @@ export class WizardModel {
                 description:
                     "Start your new zEX-超值型 project development here.",
                 projectFileUrl: getTemplatePathOrUrl(
-                    "templates/v0.23.0/ZEX-1.0.eez-project"
+                    "templates/v0.23.0/ZEX-1.0.zex-project"
                 )
             },
             // zEX V3：渲染后端是 LVGL 8，模板先沿用 zEX 那份
@@ -760,7 +760,7 @@ export class WizardModel {
                     "zEX project with the LVGL 8 rendering backend"
                 ),
                 projectFileUrl: getTemplatePathOrUrl(
-                    "templates/v0.23.0/ZEX-1.0.eez-project"
+                    "templates/v0.23.0/ZEX-1.0.zex-project"
                 )
             },
             // ZEX 型号：每个型号一张卡，分辨率写在卡片上

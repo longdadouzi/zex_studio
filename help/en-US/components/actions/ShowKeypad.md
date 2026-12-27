@@ -50,5 +50,5 @@ Flow execution continues through this output if the cancel button is pressed.
 
 # EXAMPLES
 
--   _stm32f469i-disco-eez-flow-demo_
+-   _stm32f469i-disco-zex-flow-demo_
 -   _eyboard, Keypad and Message Box_

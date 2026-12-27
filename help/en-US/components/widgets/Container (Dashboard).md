@@ -32,7 +32,7 @@ Determines how Child widgets are positioned within this container:
 
 ## Edit layout
 
-If `Layout` property is set to `Docking Manager` then this button opens the editor for configuring initial position of tabs within container. Please note, user can later change the layout configuration when dashboard is running. User changes are saved in `.eez-project-runtime-settings` file, created at the same location where the `.eez-project` file is.
+If `Layout` property is set to `Docking Manager` then this button opens the editor for configuring initial position of tabs within container. Please note, user can later change the layout configuration when dashboard is running. User changes are saved in `.zex-project-runtime-settings` file, created at the same location where the `.zex-project` file is.
 
 # INPUTS [EMPTY]
 
@@ -40,4 +40,4 @@ If `Layout` property is set to `Docking Manager` then this button opens the edit
 
 # EXAMPLES
 
--   _eez-gui-widgets-demo_
+-   _zex-widgets-demo_

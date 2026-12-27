@@ -13,7 +13,7 @@ exports.default = async function notarizing(context) {
     console.log('Apple pass: "' + process.env.APPLEIDPASS + '"');
 
     return await notarize({
-        appBundleId: "eu.envox.eez-studio",
+        appBundleId: "com.zeltrix.zexstudio",
         appPath: `${appOutDir}/${appName}.app`,
         appleId: process.env.APPLEID,
         appleIdPassword: process.env.APPLEIDPASS,

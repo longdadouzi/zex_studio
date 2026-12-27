@@ -28,4 +28,4 @@ Style to be used for rendering if the Widget is disabled.
 
 # EXAMPLES
 
--   _eez-gui-widgets-demo_
+-   _zex-widgets-demo_
